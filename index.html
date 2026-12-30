@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mines Hypergeometric Odds: Exact 5x5 Multipliers and Session Variance</title>
+  <meta name="description" content="Exact hypergeometric survival odds, fair and house-edge multipliers, standard deviations and 1,000-round session probabilities for all 300 combinations on a 5x5 Mines grid.">
+  <meta name="robots" content="index,follow">
+  <style>
+:root {
+  --bg: #f3efe6;
+  --paper: #fbf8f1;
+  --ink: #1e1a14;
+  --muted: #5b564c;
+  --line: #d7d0c2;
+  --accent: #1f4a43;
+  --link: #1a4d6e;
+  --th: #ece6d8;
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.55;
+}
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+header.hero { padding: 2.4rem 0 1.4rem; border-bottom: 1px solid var(--line); }
+p.kicker { margin: 0 0 0.6rem; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; color: var(--accent); font-weight: 700; }
+h1, h2, h3 { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif; font-weight: 600; line-height: 1.2; color: var(--ink); }
+h1 { font-size: clamp(2rem, 4vw, 2.7rem); margin: 0 0 0.6rem; }
+h2 { font-size: 1.6rem; margin: 2.4rem 0 0.8rem; }
+.lede { font-size: 1.08rem; max-width: 44rem; margin: 0 0 1rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; color: var(--muted); font-size: 0.9rem; margin: 0; }
+nav.toc { background: var(--paper); border: 1px solid var(--line); padding: 1rem 1.2rem; margin: 1.6rem 0 0; }
+nav.toc h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+nav.toc ol { margin: 0; padding-left: 1.2rem; }
+nav.toc li { margin: 0.2rem 0; }
+section p { max-width: 44rem; }
+.callout { max-width: 44rem; border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem; margin: 1rem 0 1.2rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.4rem; background: var(--paper); border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.92rem; }
+caption { text-align: left; font-weight: 600; padding: 0.8rem 0.9rem 0.4rem; font-family: Georgia, "Times New Roman", serif; font-size: 1rem; caption-side: top; }
+th, td { padding: 0.55rem 0.8rem; border-top: 1px solid var(--line); vertical-align: top; text-align: left; }
+thead th { background: var(--th); border-top: 0; font-size: 0.8rem; letter-spacing: 0.02em; text-transform: uppercase; }
+tbody th { font-weight: 600; }
+.game { display: block; }
+.variant { display: block; font-weight: 400; color: var(--muted); font-size: 0.84rem; padding-top: 0.1rem; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+tbody tr:nth-child(even) { background: #f3eee4; }
+.sources { list-style: none; padding: 0; }
+.sources li { margin: 0 0 0.7rem; max-width: 45rem; padding-left: 1.6rem; position: relative; }
+.sources li span.n { position: absolute; left: 0; color: var(--muted); }
+footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+footer p { max-width: 44rem; }
+code, .file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker">Open Casino Math Dataset</p>
+      <h1>Mines Hypergeometric Odds</h1>
+      <p class="lede">Exact survival probabilities, multipliers across house edge tiers, standard deviations and 1,000-round session outcomes for all 300 mine and pick combinations on a 5x5 grid.</p>
+      <p class="meta">
+        <span>Data: <a href="data/mines-hypergeometric.csv">mines-hypergeometric.csv</a> (300 rows)</span>
+        <span>Summary: <a href="data/mines-session-summary.csv">mines-session-summary.csv</a></span>
+        <span>License: CC BY 4.0</span>
+        <span>Prepared: 30 December 2026</span>
+      </p>
+    </header>
+
+    <nav class="toc">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#formula">Exact hypergeometric formula and symmetry</a></li>
+        <li><a href="#edge-tiers">How house edge scales multipliers (3-mine example)</a></li>
+        <li><a href="#sessions">Variance and 1,000-round session odds</a></li>
+        <li><a href="#checks">Verification and Monte Carlo check</a></li>
+        <li><a href="#sources">Files and related datasets</a></li>
+      </ol>
+    </nav>
+
+    <section id="formula">
+      <h2>Exact hypergeometric formula and symmetry</h2>
+      <p>A standard 5x5 Mines grid has 25 tiles: <code>m</code> mines and <code>25 - m</code> safe tiles. Tiles are drawn without replacement. The exact probability of revealing <code>k</code> safe tiles in a row without hitting a mine is the ratio of binomial coefficients <code>C(25 - m, k) / C(25, k)</code>.</p>
+      <p>Expanding the factorials gives <code>(25 - m)! (25 - k)! / (25! (25 - m - k)!)</code>. Because <code>m</code> and <code>k</code> are interchangeable in that expression, playing with <code>m</code> mines and cashing out after <code>k</code> picks has the exact same survival probability, multiplier and per-round standard deviation as playing with <code>k</code> mines and cashing out after <code>m</code> picks.</p>
+      <div class="callout">
+        <p>Example of symmetry: 3 mines with 5 picks and 5 mines with 3 picks both survive 49.5652% of rounds, pay 2.0175x at 0% edge (1.9974x at 1% edge), have a per-round SD of 0.9986 and finish ahead after 1,000 rounds in 37.95% of sessions.</p>
+      </div>
+    </section>
+
+    <section id="edge-tiers">
+      <h2>How house edge scales multipliers (3-mine example)</h2>
+      <p>At a fixed house edge <code>e</code>, the payout multiplier is <code>(1 - e) / P(m, k)</code>. Every additional safe tile increases the multiplier, while the expected return per unit wagered remains constant at <code>1 - e</code>. Expected loss per 1,000 units wagered is 1.00 unit at 0.1% edge, 10.00 units at 1.0% edge and 20.00 units at 2.0% edge.</p>
+      <div class="table-wrap"><table><caption>3 mines on a 25-tile grid: picks 1 through 10 across house edge tiers</caption>
+        <thead><tr><th>Safe picks</th><th class="num">Survival</th><th class="num">Fair (0%)</th><th class="num">0.1% edge</th><th class="num">1.0% edge</th><th class="num">2.0% edge</th></tr></thead>
+        <tbody>
+<tr><th><span class="game">Pick 1</span><span class="variant">Next pick bust risk 12.00%</span></th><td class="num">88.0000%</td><td class="num">1.1364x</td><td class="num">1.1352x</td><td class="num">1.1250x</td><td class="num">1.1136x</td></tr>
+<tr><th><span class="game">Pick 2</span><span class="variant">Next pick bust risk 12.50%</span></th><td class="num">77.0000%</td><td class="num">1.2987x</td><td class="num">1.2974x</td><td class="num">1.2857x</td><td class="num">1.2727x</td></tr>
+<tr><th><span class="game">Pick 3</span><span class="variant">Next pick bust risk 13.04%</span></th><td class="num">66.9565%</td><td class="num">1.4935x</td><td class="num">1.4920x</td><td class="num">1.4786x</td><td class="num">1.4636x</td></tr>
+<tr><th><span class="game">Pick 4</span><span class="variant">Next pick bust risk 13.64%</span></th><td class="num">57.8261%</td><td class="num">1.7293x</td><td class="num">1.7276x</td><td class="num">1.7120x</td><td class="num">1.6947x</td></tr>
+<tr><th><span class="game">Pick 5</span><span class="variant">Next pick bust risk 14.29%</span></th><td class="num">49.5652%</td><td class="num">2.0175x</td><td class="num">2.0155x</td><td class="num">1.9974x</td><td class="num">1.9772x</td></tr>
+<tr><th><span class="game">Pick 6</span><span class="variant">Next pick bust risk 15.00%</span></th><td class="num">42.1304%</td><td class="num">2.3736x</td><td class="num">2.3712x</td><td class="num">2.3498x</td><td class="num">2.3261x</td></tr>
+<tr><th><span class="game">Pick 7</span><span class="variant">Next pick bust risk 15.79%</span></th><td class="num">35.4783%</td><td class="num">2.8186x</td><td class="num">2.8158x</td><td class="num">2.7904x</td><td class="num">2.7623x</td></tr>
+<tr><th><span class="game">Pick 8</span><span class="variant">Next pick bust risk 16.67%</span></th><td class="num">29.5652%</td><td class="num">3.3824x</td><td class="num">3.3790x</td><td class="num">3.3485x</td><td class="num">3.3147x</td></tr>
+<tr><th><span class="game">Pick 9</span><span class="variant">Next pick bust risk 17.65%</span></th><td class="num">24.3478%</td><td class="num">4.1071x</td><td class="num">4.1030x</td><td class="num">4.0661x</td><td class="num">4.0250x</td></tr>
+<tr><th><span class="game">Pick 10</span><span class="variant">Next pick bust risk 18.75%</span></th><td class="num">19.7826%</td><td class="num">5.0549x</td><td class="num">5.0499x</td><td class="num">5.0044x</td><td class="num">4.9538x</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="sessions">
+      <h2>Variance and 1,000-round session odds</h2>
+      <p>While the house edge sets the long-run cost per unit wagered, the choice of mines and picks controls variance. For a 1-unit bet at house edge <code>e</code> and multiplier <code>M</code>, per-round standard deviation is <code>sqrt(P * M^2 - (1 - e)^2)</code>. Expected loss equals one standard deviation after <code>(SD / e)^2</code> rounds.</p>
+      <div class="table-wrap"><table><caption>Selected 5x5 Mines setups at 1.0% house edge (flat 1-unit bets)</caption>
+        <thead><tr><th>Setup</th><th class="num">Survival</th><th class="num">Fair mult</th><th class="num">1% mult</th><th class="num">SD / round</th><th class="num">Rounds to 1 SD</th><th class="num">Ahead after 1k</th></tr></thead>
+        <tbody>
+<tr><th><span class="game">1 mines, 1 pick</span></th><td class="num">96.0000%</td><td class="num">1.0417x</td><td class="num">1.0312x</td><td class="num">0.2021</td><td class="num">408</td><td class="num">5.80%</td></tr>
+<tr><th><span class="game">1 mines, 5 picks</span></th><td class="num">80.0000%</td><td class="num">1.2500x</td><td class="num">1.2375x</td><td class="num">0.4950</td><td class="num">2,450</td><td class="num">25.22%</td></tr>
+<tr><th><span class="game">1 mines, 10 picks</span></th><td class="num">60.0000%</td><td class="num">1.6667x</td><td class="num">1.6500x</td><td class="num">0.8083</td><td class="num">6,534</td><td class="num">33.81%</td></tr>
+<tr><th><span class="game">1 mines, 20 picks</span></th><td class="num">20.0000%</td><td class="num">5.0000x</td><td class="num">4.9500x</td><td class="num">1.9800</td><td class="num">39,204</td><td class="num">41.87%</td></tr>
+<tr><th><span class="game">3 mines, 1 pick</span></th><td class="num">88.0000%</td><td class="num">1.1364x</td><td class="num">1.1250x</td><td class="num">0.3656</td><td class="num">1,337</td><td class="num">20.52%</td></tr>
+<tr><th><span class="game">3 mines, 3 picks</span></th><td class="num">66.9565%</td><td class="num">1.4935x</td><td class="num">1.4786x</td><td class="num">0.6955</td><td class="num">4,837</td><td class="num">32.16%</td></tr>
+<tr><th><span class="game">3 mines, 5 picks</span></th><td class="num">49.5652%</td><td class="num">2.0175x</td><td class="num">1.9974x</td><td class="num">0.9986</td><td class="num">9,973</td><td class="num">37.95%</td></tr>
+<tr><th><span class="game">3 mines, 10 picks</span></th><td class="num">19.7826%</td><td class="num">5.0549x</td><td class="num">5.0044x</td><td class="num">1.9936</td><td class="num">39,743</td><td class="num">44.40%</td></tr>
+<tr><th><span class="game">5 mines, 1 pick</span></th><td class="num">80.0000%</td><td class="num">1.2500x</td><td class="num">1.2375x</td><td class="num">0.4950</td><td class="num">2,450</td><td class="num">25.22%</td></tr>
+<tr><th><span class="game">5 mines, 3 picks</span></th><td class="num">49.5652%</td><td class="num">2.0175x</td><td class="num">1.9974x</td><td class="num">0.9986</td><td class="num">9,973</td><td class="num">37.95%</td></tr>
+<tr><th><span class="game">5 mines, 5 picks</span></th><td class="num">29.1813%</td><td class="num">3.4269x</td><td class="num">3.3926x</td><td class="num">1.5423</td><td class="num">23,786</td><td class="num">42.40%</td></tr>
+<tr><th><span class="game">5 mines, 8 picks</span></th><td class="num">11.6469%</td><td class="num">8.5860x</td><td class="num">8.5001x</td><td class="num">2.7267</td><td class="num">74,350</td><td class="num">45.46%</td></tr>
+<tr><th><span class="game">10 mines, 1 pick</span></th><td class="num">60.0000%</td><td class="num">1.6667x</td><td class="num">1.6500x</td><td class="num">0.8083</td><td class="num">6,534</td><td class="num">33.81%</td></tr>
+<tr><th><span class="game">10 mines, 3 picks</span></th><td class="num">19.7826%</td><td class="num">5.0549x</td><td class="num">5.0044x</td><td class="num">1.9936</td><td class="num">39,743</td><td class="num">44.40%</td></tr>
+<tr><th><span class="game">10 mines, 5 picks</span></th><td class="num">5.6522%</td><td class="num">17.6923x</td><td class="num">17.5154x</td><td class="num">4.0448</td><td class="num">163,601</td><td class="num">43.89%</td></tr>
+<tr><th><span class="game">15 mines, 1 pick</span></th><td class="num">40.0000%</td><td class="num">2.5000x</td><td class="num">2.4750x</td><td class="num">1.2125</td><td class="num">14,702</td><td class="num">38.50%</td></tr>
+<tr><th><span class="game">15 mines, 3 picks</span></th><td class="num">5.2174%</td><td class="num">19.1667x</td><td class="num">18.9750x</td><td class="num">4.2196</td><td class="num">178,052</td><td class="num">47.31%</td></tr>
+<tr><th><span class="game">20 mines, 1 pick</span></th><td class="num">20.0000%</td><td class="num">5.0000x</td><td class="num">4.9500x</td><td class="num">1.9800</td><td class="num">39,204</td><td class="num">41.87%</td></tr>
+<tr><th><span class="game">20 mines, 2 picks</span></th><td class="num">3.3333%</td><td class="num">30.0000x</td><td class="num">29.7000x</td><td class="num">5.3313</td><td class="num">284,229</td><td class="num">47.73%</td></tr>
+<tr><th><span class="game">24 mines, 1 pick</span></th><td class="num">4.0000%</td><td class="num">25.0000x</td><td class="num">24.7500x</td><td class="num">4.8500</td><td class="num">235,224</td><td class="num">45.81%</td></tr>
+        </tbody></table></div>
+      <p>Low-variance setups reveal the house edge quickly. At 1 mine and 1 pick, expected loss equals one standard deviation in 408 rounds, leaving only a 5.80% chance of being ahead after 1,000 rounds. At 20 mines and 2 picks, variance dominates for 284,229 rounds and 47.73% of 1,000-round sessions end ahead despite the identical 1.0% edge.</p>
+    </section>
+
+    <section id="checks">
+      <h2>Verification and Monte Carlo check</h2>
+      <p>All 300 rows in <code>data/mines-hypergeometric.csv</code> are computed directly with Python <code>math.comb</code>. Each of the 20 setups in <code>data/mines-session-summary.csv</code> was cross-checked with 100,000 simulated rounds using <code>numpy.random.default_rng(20261230).hypergeometric</code>. Every simulated win rate matched the exact probability within 1.73 standard errors, and 1,000-round ahead probabilities were computed exactly via the binomial survival function in <code>scipy.stats.binom.sf</code>.</p>
+    </section>
+
+    <section id="sources">
+      <h2>Files and related datasets</h2>
+      <ol class="sources">
+        <li><span class="n">1.</span> <a href="data/mines-hypergeometric.csv">data/mines-hypergeometric.csv</a>. Full 300-row dataset for 1 to 24 mines on a 25-tile grid.</li>
+        <li><span class="n">2.</span> <a href="data/mines-session-summary.csv">data/mines-session-summary.csv</a>. 20 setups with SD, 1,000-round ahead probabilities and Monte Carlo checks.</li>
+        <li><span class="n">3.</span> Kaggle dataset: <a href="https://www.kaggle.com/datasets/makedatskrilla/mines-hypergeometric-odds-and-multipliers">Mines Hypergeometric Odds &amp; Multipliers (5x5 Grid)</a>.</li>
+        <li><span class="n">4.</span> Kaggle notebook: <a href="https://www.kaggle.com/code/makedatskrilla/mines-hypergeometric-odds-in-python">Mines Hypergeometric Odds in Python</a>.</li>
+        <li><span class="n">5.</span> <a href="https://makedatskrilla.github.io/house-edge-index/">House Edge Index</a>. Sourced house edge and RTP tables across casino games.</li>
+        <li><span class="n">6.</span> Interactive calculator reference: <a href="https://whyduel.com/mines-calculator">Mines multiplier and odds calculator</a>.</li>
+      </ol>
+    </section>
+
+    <footer>
+      <p>This is an independent open-data project. It is not affiliated with, endorsed by or operated by any casino. Probabilities and long-run math only, not advice to play.</p>
+      <p>Licensed under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>.</p>
+    </footer>
+  </div>
+</body>
+</html>
